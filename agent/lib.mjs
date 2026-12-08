@@ -11,7 +11,7 @@ import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodej
 export const ROOT = new URL('..', import.meta.url).pathname;
 export const CCDSCAN = 'https://testnet.ccdscan.io';
 export const CONTRACT_NAME = ContractName.fromString('agent_mandate');
-export const DEPLOYMENT = `${ROOT}agent/deployment.json`;
+export const DEPLOYMENT = `${ROOT}docs/deployment.json`;
 export const schema = fs.readFileSync(`${ROOT}contract/dist/schema.bin`);
 export const client = new ConcordiumGRPCNodeClient('grpc.testnet.concordium.com', 20000, credentials.createSsl(), { timeout: 30000 });
 

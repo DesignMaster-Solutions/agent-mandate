@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Mandate · Merchant view (Concordium testnet)</title>
+<meta name="description" content="Before shipping an order paid by an AI agent, the merchant sees the on-chain mandate it was paid under and verifies, in zero knowledge, that a real person stands behind it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1b2d'/%3E%3Cpath d='M9 17l5 5 9-12' stroke='%2367e0a3' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Azeret+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M9 17l5 5 9-12"/></svg>
+    <span><b>Agent Mandate</b> · merchant view</span></div>
+  <div class="net"><span class="dot" aria-hidden="true"></span>Concordium testnet · <span id="contract">contract</span></div>
+</header>
+<main>
+  <section class="intro">
+    <h1>An AI agent just paid you.<br>Who stands behind it?</h1>
+    <p>This page reads the mandate contract on Concordium testnet live from your browser and checks the owner's zero-knowledge identity proof. No server of ours is involved.</p>
+    <label class="pick">Showing <select id="pick" aria-label="Payment"></select></label>
+  </section>
+  <div class="grid">
+    <article class="card receipt"><h2>Payment</h2><div id="payment"><p class="muted">Reading testnet…</p></div></article>
+    <article class="card"><h2>Mandate it was paid under</h2><div id="mandate"></div></article>
+    <article class="card wide">
+      <h2>Is there a verified person behind this agent?</h2>
+      <ol id="checks" class="checks"></ol>
+      <p id="verdict" class="verdict pending" role="status" aria-live="polite">Waiting…</p>
+    </article>
+    <article class="card wide">
+      <h2>Agent activity</h2>
+      <p class="muted small">Every action the CLI agent took. Refusals send no transaction, so they live in the agent's log; payments and rejected attempts are on chain.</p>
+      <ol id="activity" class="activity"></ol>
+    </article>
+  </div>
+</main>
+<footer>
+  <p>Agent Mandate, an entry to the Concordium Trusted Agents Hackathon by Alan de Bortolo / Design Master Solutions LLC. Testnet only, no real funds. <a href="https://github.com/DesignMaster-Solutions/agent-mandate">Source on GitHub</a>.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

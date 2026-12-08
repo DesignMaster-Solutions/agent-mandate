@@ -14,5 +14,8 @@
     "@concordium/web-sdk": "^12.1.0",
     "@grpc/grpc-js": "^1.14.7",
     "bip39": "^3.1.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }
