@@ -89,7 +89,7 @@ const commands = {
 
   async show() { const id = Number(args[1]); printMandate(id, await mandate(id)); },
 
-  // agent buy <mandateId> <sku> [qty] [--force]
+  // agent buy <mandateId> <sku> [qty] [--force] [--sponsor owner]  (sponsor co-signs and pays the gas)
   async 'agent buy'() {
     const [id, sku, qty = 1] = [Number(args[2]), args[3], Number(args[4] ?? 1)];
     const agent = account(opt('as', 'agent'));
@@ -113,9 +113,12 @@ const commands = {
     }
     if (reason) console.log(`Mandate says no (${reason}), sending anyway because of --force to show the contract enforces it...`);
     else console.log(`Mandate #${id} allows it (spent ${toCcd(m.spent)}/${toCcd(m.cap)} CCD). Paying through the contract...`);
-    const r = await update(agent, 'pay', { mandate_id: id, amount: micro(amount), order_ref: orderRef });
+    const sponsor = opt('sponsor') ? account(opt('sponsor')) : null;
+    const r = await update(agent, 'pay', { mandate_id: id, amount: micro(amount), order_ref: orderRef }, 0, sponsor);
     const rejected = r.summary.rejectReason;
-    log({ role: 'agent', action: rejected ? 'pay_rejected_on_chain' : 'pay', mandate: id, sku, qty, amount, orderRef, tx: r.hash });
+    const fee = r.summary.sponsor ? { feePaidBy: r.summary.sponsor.sponsor.address, fee: r.summary.sponsor.cost.toString() } : {};
+    if (r.summary.sponsor) console.log(`Gas sponsored by ${sponsor.label} (${fee.feePaidBy}): the agent wallet paid no fee.`);
+    log({ role: 'agent', action: rejected ? 'pay_rejected_on_chain' : 'pay', mandate: id, sku, qty, amount, orderRef, tx: r.hash, ...fee });
     console.log(rejected ? `REJECTED ON CHAIN, nothing moved: ${txUrl(r.hash)}` : `PAID ${amount} CCD to merchant: ${txUrl(r.hash)}`);
   },
 
@@ -148,7 +151,7 @@ const commands = {
 const key = commands[`${args[0]} ${args[1]}`] ? `${args[0]} ${args[1]}` : args[0];
 if (!commands[key]) {
   console.log('usage: cli.mjs owner create [--cap 50 --per 20 --days 7 --purpose "..."] | owner revoke <id> | show <id>\n'
-    + '       cli.mjs agent buy <mandateId> <sku> [qty] [--force] | merchant verify <paymentId>');
+    + '       cli.mjs agent buy <mandateId> <sku> [qty] [--force] [--sponsor owner] | merchant verify <paymentId>');
   process.exit(1);
 }
 await commands[key]();

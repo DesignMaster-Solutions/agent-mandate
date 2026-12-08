@@ -65,6 +65,7 @@ a funded wallet or a card number means trusting the agent with everything.
 | CLI agent: buys from the demo catalog, checks the mandate, pays through the contract or refuses with the reason | works; actions logged in `docs/log/actions.jsonl` |
 | Merchant view: payment, mandate, live ZK verification in the browser, agent activity | live on GitHub Pages |
 | Revoke with refund of the unspent escrow | in the contract and tests, shown in the demo |
+| Sponsored transactions (protocol 10, account transaction v1): `agent buy ... --sponsor owner` has the agent sign the payment and the owner co-sign and pay the gas, so the agent wallet needs no CCD for fees | works on testnet: [payment of mandate #2](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=477050e652be33d59873ebb8461e20ed0a5d069fef7cbc2d4e173c576dc7fdca), agent balance identical before and after (19,913.886486 CCD), fee 26.713426 CCD charged to the owner (added 8 December 2026, after the demo video) |
 
 The "agent" is a deterministic CLI (task → price from the merchant catalog → mandate check → pay or refuse). Any LLM
 planner can sit in front of it; the mandate is the guardrail, not the model.
@@ -90,6 +91,7 @@ node cli.mjs owner create --cap 50 --per 20 --days 7 --purpose "Weekly coffee su
 node cli.mjs agent buy 0 beans-1kg 1     # within mandate: pays through the contract
 node cli.mjs agent buy 0 grinder 1       # 45 CCD > 20 per payment: refuses, sends nothing
 node cli.mjs agent buy 0 grinder 1 --force   # sends anyway: the contract rejects it on chain
+node cli.mjs agent buy 0 filters-100 1 --sponsor owner   # sponsored: the owner pays the gas, the agent pays no fee
 node cli.mjs merchant verify 0           # merchant side, same checks as the web page
 node cli.mjs owner revoke 0              # unspent CCD back to the owner
 npm test                                 # proof verification tests against testnet
@@ -108,6 +110,8 @@ The merchant page is `docs/` (build `app.js` with `npx esbuild web/merchant.mjs 
 - Concordium identity layer: Test identity provider (identity object V1), credential deployment to create accounts.
 - Zero-knowledge proofs over identity attributes (Web3 ID verifiable presentation for an account credential, range
   statement on date of birth), verified with `getPublicData` and `verifyPresentation`.
+- Sponsored transactions (protocol 10): the agent's `pay` is an account transaction v1 with the owner as sponsor
+  (`Transaction.updateContract(...).addSponsor(owner)`, signed by the agent, co-signed by the sponsor).
 - `@concordium/web-sdk` 12 (gRPC on Node, gRPC-web in the browser), wallet-proxy faucet, CCDScan for the public record.
 
 ## Toward mainnet (honest plan)
@@ -124,10 +128,11 @@ What changes, in order:
 4. **Merchant allow-list and per-category caps**, plus an audit of the contract before real money.
 5. **Point at the mainnet registry** `<10082,0>` (init parameter) and register the agent there; optionally bind the
    agent's EVM/Solana key with CIS-8 so agents that pay on other chains carry the same badge.
-6. **x402 / sponsored transactions** so the agent pays fees from the mandate instead of holding CCD for gas.
+6. **x402** for agent-to-agent payments; sponsored gas already works on testnet with the owner as sponsor, and on
+   mainnet the sponsor becomes the merchant or a sponsor service.
 
 Not done and not claimed: mainnet deployment, wallet-based signing, stablecoins, x402, CIS-8 cross-chain keys,
-an LLM planner. The agent account still pays its own small transaction fees in testnet CCD.
+an LLM planner. Without `--sponsor` the agent account still pays its own small fees in testnet CCD.
 
 ## Agent Card extension
 

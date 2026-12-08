@@ -8,3 +8,5 @@
 {"at":"2026-12-08T17:12:03.540Z","role":"agent","action":"pay_rejected_on_chain","mandate":1,"sku":"grinder","qty":1,"amount":45,"orderRef":"grinderx1#mxeyicfw","tx":"256f574ca454429bbe1508a0672bc7ca5e2cc664cb27a3dcaf0b8274a85ba7a1"}
 {"at":"2026-12-08T17:12:17.670Z","role":"owner","action":"revoke","mandate":1,"tx":"ac599529b161e625397d6669549bdfdb19bfba4635dcc21baf9716d85c604880","rejected":false}
 {"at":"2026-12-08T17:12:19.217Z","role":"agent","action":"refuse","mandate":1,"sku":"filters-100","qty":1,"amount":3,"reason":"Revoked"}
+{"at":"2026-12-08T21:21:49.653Z","role":"owner","action":"create_mandate","mandate":2,"tx":"d60e2752ddda487e39b83074536fec9e686ac1d620c6c59dc827aadea1e63952"}
+{"at":"2026-12-08T21:22:01.710Z","role":"agent","action":"pay","mandate":2,"sku":"filters-100","qty":1,"amount":3,"orderRef":"filters-100x1#mxf7ft91","tx":"477050e652be33d59873ebb8461e20ed0a5d069fef7cbc2d4e173c576dc7fdca","feePaidBy":"3kYuWwoeeEsGCt6iiDA2dpbKaoZvbW1EmJBPNGyu8uTMSjiQ97","fee":"26.713426"}

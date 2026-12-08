@@ -4,7 +4,7 @@ import bip39 from 'bip39';
 import {
   AccountAddress, AccountTransactionType, buildAccountSigner, CcdAmount, ConcordiumHdWallet, ContractAddress, ContractName,
   deserializeReceiveError, deserializeReceiveReturnValue, Energy, EntrypointName, Parameter, ReceiveName, serializeUpdateContractParameters,
-  signTransaction, TransactionExpiry,
+  signTransaction, Transaction, TransactionExpiry,
 } from '@concordium/web-sdk';
 import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodejs';
 
@@ -41,15 +41,33 @@ export async function send(from, type, payload, energy = 30000n) {
   return { hash: hash.toString?.() ?? String(hash), summary };
 }
 
+/**
+ * Sponsored transaction (protocol 10, account transaction v1): `from` signs as sender, `sponsor` co-signs and pays the fee.
+ * The agent wallet never needs CCD for gas. Returns { hash, summary } like send().
+ */
+export async function sendSponsored(from, sponsor, payload, energy = 30000n) {
+  const { nonce } = await client.getNextAccountNonce(from.address);
+  let tx = Transaction.updateContract(payload, Energy.create(energy))
+    .addMetadata({ sender: from.address, nonce, expiry: TransactionExpiry.futureMinutes(5) })
+    .addSponsor(sponsor.address)
+    .build();
+  tx = await Transaction.sign(tx, from.signer);
+  tx = await Transaction.sponsor(tx, sponsor.signer);
+  const hash = await client.sendTransaction(Transaction.finalize(tx));
+  const summary = (await client.waitForTransactionFinalization(hash)).summary;
+  return { hash: hash.toString?.() ?? String(hash), summary };
+}
+
 const entry = (name) => EntrypointName.fromString(name);
 export const param = (name, value) => serializeUpdateContractParameters(CONTRACT_NAME, entry(name), value, schema);
 
 /** Contract update (state-changing). */
-export function update(from, name, value, amount = 0) {
-  return send(from, AccountTransactionType.Update, {
+export function update(from, name, value, amount = 0, sponsor = null) {
+  const payload = {
     amount: ccd(amount), address: contractAddress(), receiveName: ReceiveName.create(CONTRACT_NAME, entry(name)),
     message: value === undefined ? Parameter.empty() : param(name, value), maxContractExecutionEnergy: Energy.create(30000),
-  });
+  };
+  return sponsor ? sendSponsored(from, sponsor, payload) : send(from, AccountTransactionType.Update, payload);
 }
 
 /** Dry-run a contract entrypoint. Returns { ok, value } or { ok:false, error }. */
