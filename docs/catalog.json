@@ -1,0 +1,10 @@
+{
+  "merchant": "4D1NY5t8Z8u8CxzqdXBp5wCQmVqbkN7tLWZJjLZxe3kzbssmJy",
+  "name": "Bean & Byte (testnet demo shop)",
+  "currency": "CCD",
+  "items": [
+    { "sku": "beans-1kg", "name": "Coffee beans, 1 kg", "price": 12 },
+    { "sku": "filters-100", "name": "Paper filters, 100 pcs", "price": 3 },
+    { "sku": "grinder", "name": "Burr grinder", "price": 45 }
+  ]
+}

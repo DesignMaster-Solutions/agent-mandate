@@ -59,7 +59,9 @@ export async function invoke(name, value, invoker) {
     parameter: value === undefined ? undefined : param(name, value),
   });
   if (r.tag === 'success') {
-    const v = r.returnValue ? deserializeReceiveReturnValue(r.returnValue.buffer, schema, CONTRACT_NAME, entry(name)) : null;
+    let v = null;
+    try { if (r.returnValue?.buffer?.byteLength) v = deserializeReceiveReturnValue(r.returnValue.buffer, schema, CONTRACT_NAME, entry(name)); }
+    catch (e) { if (!/no return value schema/.test(e.message)) throw e; }
     return { ok: true, value: v };
   }
   const err = r.returnValue ? deserializeReceiveError(r.returnValue.buffer, schema, CONTRACT_NAME, entry(name)) : r.reason;
