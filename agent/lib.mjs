@@ -70,3 +70,12 @@ export async function invoke(name, value, invoker) {
 
 /** Name of a contract error from its schema-decoded form ({ NotAgent: [] } -> 'NotAgent'). */
 export const errName = (e) => (e && typeof e === 'object' ? Object.keys(e)[0] : String(e));
+
+/** Update any contract with a pre-serialized parameter (e.g. one built by the Agent Registry MCP service). */
+export function updateRaw(from, { index, subindex }, receiveName, paramHex, energy = 30000, amount = 0) {
+  return send(from, AccountTransactionType.Update, {
+    amount: ccd(amount), address: ContractAddress.create(BigInt(index), BigInt(subindex)),
+    receiveName: ReceiveName.fromString(receiveName), message: Parameter.fromHexString(paramHex),
+    maxContractExecutionEnergy: Energy.create(energy),
+  });
+}

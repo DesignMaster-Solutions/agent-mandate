@@ -8,5 +8,13 @@
     "index": "13335",
     "subindex": 0,
     "initTx": "49a6a8b2d6dce4402c971effde50b923827c0ece0b50f782961ef96b5ea80c3c"
+  },
+  "agentRegistry": {
+    "contract": "12802,0",
+    "tokenId": 2029,
+    "registerTx": "e6c2b0ce2ebad30ca7487ea3234d5ee6ad156a6ca3aed6d7e896d80a816a6785",
+    "badge": "JyP9YMq4UiZxs4QuxbXuQ",
+    "cardHash": "a969aa270b554c667e9b8befff76c454eda89eeb68cd76e1f330cae72f9025de",
+    "setUriTx": "e9c1e35e0ad247a2de07e94836b9333b83849198d5000f5829ce5483b24f2342"
   }
 }

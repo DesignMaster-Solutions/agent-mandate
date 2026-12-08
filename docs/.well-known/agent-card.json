@@ -1,0 +1,78 @@
+{
+  "name": "Agent Mandate shopper",
+  "description": "Shopping agent that only pays through an on-chain mandate: a verified person escrows CCD, sets the merchant, a per-payment limit, a total cap and an expiry, and the mandate contract moves the money. Outside the mandate it refuses.",
+  "url": "https://designmaster-solutions.github.io/agent-mandate/.well-known/agent-card.json",
+  "version": "1.0.0",
+  "defaultInputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/markdown",
+    "application/json"
+  ],
+  "authentication": {
+    "schemes": []
+  },
+  "skills": [
+    {
+      "id": "pay-within-mandate",
+      "name": "Pay within mandate",
+      "description": "Buys from the allowed merchant and pays through the mandate contract, or refuses and says why.",
+      "tags": [
+        "payments",
+        "mandate",
+        "concordium"
+      ]
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "extensions": [
+      {
+        "uri": "https://docs.concordium.com/a2a-extensions/concordium-badge/v1",
+        "description": "Verified by Concordium badge — on-chain agent identity in a CIS-8004 registry",
+        "required": false,
+        "params": {
+          "tokenAddress": "ccd:4221332d34e1694168c2a0c0b3fd0f27/cis-2:JyP9YMq4UiZxs4QuxbXuQ",
+          "owner": {
+            "account": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3kYuWwoeeEsGCt6iiDA2dpbKaoZvbW1EmJBPNGyu8uTMSjiQ97"
+          },
+          "agentWallet": "ccd:4221332d34e1694168c2a0c0b3fd0f27:3Cs2vegr12ruzWVAuRJ8jsKhvYoNgFGBz77QQ4f8UegTmSj6ZM",
+          "contracts": {
+            "cis8004": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0",
+            "cis8": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12801.0"
+          },
+          "verify": "Resolve tokenAddress via CIS-8004 agent_of; confirm owner + status=Active + card SHA-256 == metadata_hash.",
+          "verification": {
+            "service": "Concordium Agent Registry",
+            "verifyUrl": "https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9YMq4UiZxs4QuxbXuQ",
+            "mcp": "https://agent-registry-mcp.concordium.com/mcp",
+            "docs": "https://docs.concordium.com/en/mainnet/technical-reference/agent-registry/concordium-badge.html"
+          }
+        }
+      },
+      {
+        "uri": "https://github.com/DesignMaster-Solutions/agent-mandate/blob/main/README.md#agent-card-extension",
+        "description": "Agent Mandate: this agent pays only through the mandate contract below; merchants verify the mandate and the owner ZK identity proof.",
+        "required": false,
+        "params": {
+          "mandateContract": "ccd:4221332d34e1694168c2a0c0b3fd0f27:13335.0",
+          "merchantView": "https://designmaster-solutions.github.io/agent-mandate/"
+        }
+      }
+    ]
+  },
+  "provider": {
+    "organization": "Design Master Solutions LLC",
+    "url": "https://www.designmastersolutions.com"
+  },
+  "documentationUrl": "https://github.com/DesignMaster-Solutions/agent-mandate",
+  "registrations": [
+    {
+      "agentId": 2029,
+      "agentRegistry": "ccd:4221332d34e1694168c2a0c0b3fd0f27:12802.0"
+    }
+  ]
+}
