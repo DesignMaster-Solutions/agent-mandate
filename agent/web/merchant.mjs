@@ -1,9 +1,9 @@
 // Merchant page: reads the mandate contract on Concordium testnet from the browser and verifies the owner's ZK identity proof.
 import {
   ConcordiumGRPCWebClient, ContractAddress, ContractName, deserializeReceiveError, deserializeReceiveReturnValue,
-  EntrypointName, ModuleReference, ReceiveName, serializeUpdateContractParameters, toBuffer,
+  EntrypointName, ModuleReference, ReceiveName, serializeUpdateContractParameters, toBuffer, tokenAddressToBase58,
 } from '@concordium/web-sdk';
-import { challengeFor, verifyIdentity } from '../verify-core.mjs';
+import { challengeFor, verifyAgentBadge, verifyIdentity } from '../verify-core.mjs';
 
 const CCDSCAN = 'https://testnet.ccdscan.io';
 const client = new ConcordiumGRPCWebClient('https://grpc.testnet.concordium.com', 20000);
@@ -38,7 +38,15 @@ const CHECKS = [
   ['ageStatement', 'Statement proven: date of birth makes the owner 18 or older'],
   ['credentialActive', 'Identity credential is active (issued by a Concordium identity provider)'],
   ['credentialBelongsToOwner', 'Credential belongs to the account that owns the mandate'],
+  ['badgeValid', 'The agent holds a valid Verified by Concordium badge (CIS-8004 Agent Registry, card hash on chain, Active)'],
+  ['agentOwnedByMandateOwner', 'The registered agent is owned by that same verified person'],
+  ['badgeIsMandateToken', 'The badge is the agent the mandate names (and the contract re-checks the registry on every payment)'],
 ];
+const badgeOf = (token) => {
+  const v = new DataView(new ArrayBuffer(8)); v.setBigUint64(0, BigInt(token), true);
+  const hex = [...new Uint8Array(v.buffer)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return tokenAddressToBase58({ contract: ContractAddress.create(12802n, 0n), id: hex });
+};
 
 function renderChecks(state) {
   $('#checks').innerHTML = CHECKS.map(([k, label]) => {
@@ -73,6 +81,7 @@ async function show(pid) {
       <dt>Mandate</dt><dd>#${p.mandate_id} · ${m.revoked ? '<b class="bad">revoked</b>' : new Date(m.expiry) < new Date() ? '<b class="bad">expired</b>' : '<b class="good">active</b>'}</dd>
       <dt>Owner</dt><dd>${accLink(m.owner)}</dd>
       <dt>Agent</dt><dd>${accLink(m.agent)}</dd>
+      <dt>Agent badge</dt><dd><a class="mono" href="https://agent-registry-mcp.concordium.com/v1/badge-check/${badgeOf(m.agent_token)}" target="_blank" rel="noopener">${badgeOf(m.agent_token)}</a> <span class="muted small">CIS-8004 token ${m.agent_token}</span></dd>
       <dt>Merchant</dt><dd>${accLink(m.merchant)}</dd>
       <dt>Expires</dt><dd>${new Date(m.expiry).toUTCString()}</dd>
     </dl>`;
@@ -87,15 +96,17 @@ async function show(pid) {
   const tick = async (k, v) => { state[k] = await v; renderChecks(state); await new Promise((r) => setTimeout(r, 180)); };
   await tick('hashMatchesChain', (await sha256(file.presentation)) === proofHash);
   const t = file.terms;
-  await tick('termsMatchChain', t.owner === m.owner && t.agent === m.agent && t.merchant === m.merchant && t.cap === String(m.cap)
+  await tick('termsMatchChain', t.owner === m.owner && t.agent === m.agent && Number(t.agentToken) === Number(m.agent_token) && t.merchant === m.merchant && t.cap === String(m.cap)
     && t.maxPerPayment === String(m.max_per_payment) && t.purpose === m.purpose && new Date(t.expiry).getTime() === new Date(m.expiry).getTime()
     && String(t.contract) === String(deployment.contract.index));
   const rep = await verifyIdentity(client, file.presentation, { owner: m.owner, challenge: challengeFor(t, sha256) }, sha256);
   for (const k of ['zkProofValid', 'challengeMatches', 'ageStatement', 'credentialActive', 'credentialBelongsToOwner']) await tick(k, !!rep.checks[k]);
+  const b = await verifyAgentBadge(fetch, badgeOf(m.agent_token), m).catch(() => ({ checks: {} }));
+  for (const k of ['badgeValid', 'agentOwnedByMandateOwner', 'badgeIsMandateToken']) await tick(k, !!b.checks[k]);
   const ok = CHECKS.every(([k]) => state[k]);
   $('#verdict').className = `verdict ${ok ? 'pass' : 'fail'}`;
   $('#verdict').textContent = ok
-    ? 'Verified: a real person with a Concordium identity, 18 or older, authorized this agent for this purchase. Nothing else about them was revealed.'
+    ? 'Verified: a real person with a Concordium identity, 18 or older, owns this registered agent and authorized it for this purchase. Nothing else about them was revealed.'
     : 'Not verified. Do not ship this order.';
 }
 
