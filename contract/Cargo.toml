@@ -1,0 +1,23 @@
+[package]
+name = "agent_mandate"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Mandate contract: a verified person lets an AI agent pay one merchant, within a cap, until an expiry."
+
+[features]
+default = []
+bump_alloc = ["concordium-std/bump_alloc"]
+
+[dependencies]
+concordium-std = "11.0"
+
+[dev-dependencies]
+concordium-smart-contract-testing = "5.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1

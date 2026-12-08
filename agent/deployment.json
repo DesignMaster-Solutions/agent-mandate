@@ -1,0 +1,12 @@
+{
+  "network": "testnet",
+  "module": {
+    "ref": "59ca2569ca49df920701220dc1882abf300c757352c7c2c32454d6734e99b353",
+    "tx": "082e25e7a790afe07b67389523009a8a9ac1db2a3d7f89726d64577389fb533d"
+  },
+  "contract": {
+    "index": "13335",
+    "subindex": 0,
+    "initTx": "49a6a8b2d6dce4402c971effde50b923827c0ece0b50f782961ef96b5ea80c3c"
+  }
+}

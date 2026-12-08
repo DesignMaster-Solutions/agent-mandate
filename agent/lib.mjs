@@ -1,0 +1,70 @@
+// Shared helpers: testnet client, accounts derived from the seed (kept outside the repo), contract calls via the schema.
+import fs from 'node:fs';
+import bip39 from 'bip39';
+import {
+  AccountAddress, AccountTransactionType, buildAccountSigner, CcdAmount, ConcordiumHdWallet, ContractAddress, ContractName,
+  deserializeReceiveError, deserializeReceiveReturnValue, Energy, EntrypointName, Parameter, ReceiveName, serializeUpdateContractParameters,
+  signTransaction, TransactionExpiry,
+} from '@concordium/web-sdk';
+import { ConcordiumGRPCNodeClient, credentials } from '@concordium/web-sdk/nodejs';
+
+export const ROOT = new URL('..', import.meta.url).pathname;
+export const CCDSCAN = 'https://testnet.ccdscan.io';
+export const CONTRACT_NAME = ContractName.fromString('agent_mandate');
+export const DEPLOYMENT = `${ROOT}agent/deployment.json`;
+export const schema = fs.readFileSync(`${ROOT}contract/dist/schema.bin`);
+export const client = new ConcordiumGRPCNodeClient('grpc.testnet.concordium.com', 20000, credentials.createSsl(), { timeout: 30000 });
+
+const WALLET = process.env.WALLET || `${process.env.HOME}/Backups/agent-mandate/wallet.json`;
+let _w;
+const wallet = () => (_w ??= JSON.parse(fs.readFileSync(WALLET)));
+
+export function account(label) {
+  const a = wallet().accounts?.[label];
+  if (!a) throw new Error(`unknown account "${label}" in ${WALLET}`);
+  const hd = ConcordiumHdWallet.fromHex(bip39.mnemonicToSeedSync(wallet().mnemonic).toString('hex'), 'Testnet');
+  return { label, address: AccountAddress.fromBase58(a.address), signer: buildAccountSigner(hd.getAccountSigningKey(0, 0, a.credNumber).toString('hex')) };
+}
+
+export const deployment = () => JSON.parse(fs.readFileSync(DEPLOYMENT));
+export const contractAddress = () => ContractAddress.create(BigInt(deployment().contract.index), 0n);
+export const ccd = (x) => CcdAmount.fromCcd(x);
+export const txUrl = (h) => `${CCDSCAN}/?dcount=1&dentity=transaction&dhash=${h}`;
+
+/** Sign, send and wait for finalization. Returns { hash, summary }. */
+export async function send(from, type, payload, energy = 30000n) {
+  const { nonce } = await client.getNextAccountNonce(from.address);
+  const tx = { type, payload, header: { sender: from.address, nonce, expiry: TransactionExpiry.futureMinutes(5) } };
+  const sig = await signTransaction(tx, from.signer);
+  const hash = await client.sendAccountTransaction(tx, sig);
+  const summary = (await client.waitForTransactionFinalization(hash)).summary;
+  return { hash: hash.toString?.() ?? String(hash), summary };
+}
+
+const entry = (name) => EntrypointName.fromString(name);
+export const param = (name, value) => serializeUpdateContractParameters(CONTRACT_NAME, entry(name), value, schema);
+
+/** Contract update (state-changing). */
+export function update(from, name, value, amount = 0) {
+  return send(from, AccountTransactionType.Update, {
+    amount: ccd(amount), address: contractAddress(), receiveName: ReceiveName.create(CONTRACT_NAME, entry(name)),
+    message: value === undefined ? Parameter.empty() : param(name, value), maxContractExecutionEnergy: Energy.create(30000),
+  });
+}
+
+/** Dry-run a contract entrypoint. Returns { ok, value } or { ok:false, error }. */
+export async function invoke(name, value, invoker) {
+  const r = await client.invokeContract({
+    contract: contractAddress(), invoker, method: ReceiveName.create(CONTRACT_NAME, entry(name)),
+    parameter: value === undefined ? undefined : param(name, value),
+  });
+  if (r.tag === 'success') {
+    const v = r.returnValue ? deserializeReceiveReturnValue(r.returnValue.buffer, schema, CONTRACT_NAME, entry(name)) : null;
+    return { ok: true, value: v };
+  }
+  const err = r.returnValue ? deserializeReceiveError(r.returnValue.buffer, schema, CONTRACT_NAME, entry(name)) : r.reason;
+  return { ok: false, error: err };
+}
+
+/** Name of a contract error from its schema-decoded form ({ NotAgent: [] } -> 'NotAgent'). */
+export const errName = (e) => (e && typeof e === 'object' ? Object.keys(e)[0] : String(e));
