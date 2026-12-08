@@ -34,21 +34,23 @@
       "title": "Live on testnet: create, pay, refuse",
       "clip": "demo.mp4",
       "clip_from": 0,
-      "clip_to": 60,
+      "clip_to": 30,
       "clip_y": 150,
       "say": "This is the real command line against testnet. The owner builds the zero knowledge proof and escrows thirty CCD. The agent buys coffee beans for twelve: the mandate allows it, and the contract pays the merchant. The grinder costs forty five, above the limit, so the agent refuses and sends nothing. And if a misbehaving agent sends it anyway, the contract rejects it on chain. Nothing moves."
     },
     {
       "title": "The merchant checks, the owner revokes",
       "clip": "demo.mp4",
-      "clip_from": 60,
-      "clip_to": 120,
+      "clip_from": 30,
+      "clip_to": 48.8,
       "clip_y": 150,
       "say": "The merchant verifies the payment: the proof is the one committed on chain, made for exactly these terms, valid against the credential on chain, and the agent's badge is valid and owned by the same person. Then the owner revokes. The unspent escrow goes back, and the agent is refused."
     },
     {
       "title": "The merchant view, in any browser",
-      "shots": ["page-checks.png"],
+      "shots": [
+        "page-checks.png"
+      ],
       "lines": [
         "Static page, no server of ours.",
         "Reads the contract over gRPC-web",
@@ -58,20 +60,27 @@
       "say": "The same checks run in any browser. This page reads the contract over gRPC web and verifies the zero knowledge proof and the badge right there. No server of ours is involved."
     },
     {
-      "title": "Public record",
-      "shots": ["ccdscan.png", "badge.png"],
-      "lines": [
-        "CCDScan decodes every mandate",
-        "and payment event.",
-        "",
-        "The official resolver says",
-        "badge_valid: true."
+      "title": "Public record on CCDScan",
+      "shots": [
+        "ccdscan.png"
       ],
-      "say": "Everything is public. CCDScan decodes each mandate and payment event, and the official Agent Registry resolver confirms the badge is valid."
+      "lines": [
+        "Every mandate, payment,",
+        "revocation and rejected",
+        "attempt is on chain,",
+        "decoded by CCDScan."
+      ],
+      "say": "Everything is public. CCDScan shows every mandate, payment, revocation and rejected attempt on the contract."
+    },
+    {
+      "title": "The badge, checked by the official resolver",
+      "mono_cmd": "./check-badge.sh JyP9YMq4UiZxs4QuxbXuQ",
+      "mono_cwd": ".",
+      "say": "And the official Agent Registry resolver confirms the badge: token two thousand twenty nine, owned by the same person, active, with the Agent Card hash matching the chain."
     },
     {
       "title": "Tested, including against the real registry",
-      "mono_cmd": "cargo concordium test --out dist/module.wasm.v1 --schema-embed 2>&1 | grep -E '^test |result'",
+      "mono_cmd": "cargo concordium test --out dist/module.wasm.v1 --schema-embed 2>&1 | grep -E '^test '",
       "mono_cwd": "../contract",
       "say": "The contract has eight integration tests. Two run the real Agent Registry module, downloaded from testnet: a mandate needs an agent owned by the person with the paying wallet, and revoking the agent in the registry stops payments."
     },

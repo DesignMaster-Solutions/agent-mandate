@@ -4,6 +4,7 @@
 verified person stands behind the agent, without learning who they are.** Built on Concordium testnet for the
 Concordium Trusted Agents Hackathon (Encode Club, December 2026).
 
+- Demo video (2:46): https://youtu.be/bf8NwRylcB4
 - Merchant view (live, reads testnet from your browser): https://designmaster-solutions.github.io/agent-mandate/
 - Mandate contract on testnet: `<13336,0>`, module `2be5dfdd5a7cb342dd134d63924cba2e81f3ceb412c1f8a1c1f6e17d5b353aec`
   ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&dcontractAddressIndex=13336&dcontractAddressSubIndex=0))

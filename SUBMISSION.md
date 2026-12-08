@@ -33,7 +33,7 @@ https://github.com/DesignMaster-Solutions/agent-mandate
 
 ## Demo video
 
-(YouTube link)
+https://youtu.be/bf8NwRylcB4
 
 ## Testnet link
 
