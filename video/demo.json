@@ -1,0 +1,91 @@
+{
+  "brand": "Agent Mandate · github.com/DesignMaster-Solutions/agent-mandate · Concordium testnet · narration: synthetic voice",
+  "voice": "alan",
+  "lang": "en",
+  "bg": "#0f1b2d",
+  "accent": "#67e0a3",
+  "out": "../docs/demo.mp4",
+  "scenes": [
+    {
+      "title": "An AI agent just paid you. Who stands behind it?",
+      "lines": [
+        "Agents are starting to pay on behalf of people.",
+        "The merchant cannot tell if a real person is accountable,",
+        "or what that person actually allowed the agent to do.",
+        "",
+        "Agent Mandate answers both, on Concordium testnet, today."
+      ],
+      "say": "An AI agent just paid you. Who stands behind it? Agents are starting to pay for people, and the merchant cannot tell whether a real person is accountable, or what that person allowed. Agent Mandate answers both, running on Concordium testnet today."
+    },
+    {
+      "title": "How it works",
+      "lines": [
+        "1. The agent is registered in the Concordium Agent Registry (CIS-8004),",
+        "   owned by the person, with a Verified by Concordium badge.",
+        "2. The person proves in zero knowledge: ID from a Concordium identity",
+        "   provider, 18 or older. Nothing else is revealed.",
+        "3. The person escrows CCD in a mandate: one merchant, a per-payment",
+        "   limit, a total cap, an expiry. The contract moves the money.",
+        "4. The contract checks the registry on chain at every payment."
+      ],
+      "say": "The agent is registered in the Concordium Agent Registry, owned by the person, with a Verified by Concordium badge. The person proves in zero knowledge that their identity comes from a Concordium identity provider and that they are eighteen or older, and nothing else. Then they escrow CCD in a mandate: one merchant, a per payment limit, a total cap and an expiry. The contract, not the agent, moves the money, and it checks the registry on chain at every payment."
+    },
+    {
+      "title": "Live on testnet: create, pay, refuse",
+      "clip": "demo.mp4",
+      "clip_from": 0,
+      "clip_to": 60,
+      "clip_y": 150,
+      "say": "This is the real command line against testnet. The owner builds the zero knowledge proof and escrows thirty CCD. The agent buys coffee beans for twelve: the mandate allows it, and the contract pays the merchant. The grinder costs forty five, above the limit, so the agent refuses and sends nothing. And if a misbehaving agent sends it anyway, the contract rejects it on chain. Nothing moves."
+    },
+    {
+      "title": "The merchant checks, the owner revokes",
+      "clip": "demo.mp4",
+      "clip_from": 60,
+      "clip_to": 120,
+      "clip_y": 150,
+      "say": "The merchant verifies the payment: the proof is the one committed on chain, made for exactly these terms, valid against the credential on chain, and the agent's badge is valid and owned by the same person. Then the owner revokes. The unspent escrow goes back, and the agent is refused."
+    },
+    {
+      "title": "The merchant view, in any browser",
+      "shots": ["page-checks.png"],
+      "lines": [
+        "Static page, no server of ours.",
+        "Reads the contract over gRPC-web",
+        "and verifies the ZK proof",
+        "in the browser."
+      ],
+      "say": "The same checks run in any browser. This page reads the contract over gRPC web and verifies the zero knowledge proof and the badge right there. No server of ours is involved."
+    },
+    {
+      "title": "Public record",
+      "shots": ["ccdscan.png", "badge.png"],
+      "lines": [
+        "CCDScan decodes every mandate",
+        "and payment event.",
+        "",
+        "The official resolver says",
+        "badge_valid: true."
+      ],
+      "say": "Everything is public. CCDScan decodes each mandate and payment event, and the official Agent Registry resolver confirms the badge is valid."
+    },
+    {
+      "title": "Tested, including against the real registry",
+      "mono_cmd": "cargo concordium test --out dist/module.wasm.v1 --schema-embed 2>&1 | grep -E '^test |result'",
+      "mono_cwd": "../contract",
+      "say": "The contract has eight integration tests. Two run the real Agent Registry module, downloaded from testnet: a mandate needs an agent owned by the person with the paying wallet, and revoking the agent in the registry stops payments."
+    },
+    {
+      "title": "Path to mainnet",
+      "lines": [
+        "Owner signs and proves in the Concordium wallet (WalletConnect)",
+        "Mainnet identity providers and the mainnet registry <10082,0>",
+        "Stablecoin escrow (PLT / CIS-2), x402 and sponsored fees",
+        "Contract audit before real money",
+        "",
+        "Alan de Bortolo · Design Master Solutions LLC"
+      ],
+      "say": "For mainnet: the owner signs and proves in the Concordium wallet, the contract points at the mainnet registry, the escrow moves to a stablecoin with sponsored fees, and the contract gets an audit. Agent Mandate, by Alan de Bortolo, Design Master Solutions."
+    }
+  ]
+}

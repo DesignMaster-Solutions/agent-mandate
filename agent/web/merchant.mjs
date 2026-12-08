@@ -62,7 +62,7 @@ async function show(pid) {
   renderChecks({});
   const p = await invoke('view_payment', pid);
   const m = await invoke('view_mandate', p.mandate_id);
-  const log = await fetch('log/actions.jsonl').then((r) => r.text()).then((t) => t.trim().split('\n').filter(Boolean).map(JSON.parse)).catch(() => []);
+  const log = await fetch('log/actions.jsonl', { cache: 'no-store' }).then((r) => r.text()).then((t) => t.trim().split('\n').filter(Boolean).map(JSON.parse)).catch(() => []);
   const tx = log.find((l) => l.orderRef === p.order_ref && l.action === 'pay')?.tx;
   const spentPct = Math.min(100, (ccd(m.spent) / ccd(m.cap)) * 100);
   $('#payment').innerHTML = `
@@ -87,7 +87,7 @@ async function show(pid) {
     </dl>`;
   const state = {};
   const proofHash = m.identity_proof?.Some?.[0];
-  const file = await fetch(`proofs/mandate-${p.mandate_id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const file = await fetch(`proofs/mandate-${p.mandate_id}.json`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!proofHash || !file) {
     CHECKS.forEach(([k]) => (state[k] = false)); renderChecks(state);
     $('#verdict').className = 'verdict fail'; $('#verdict').textContent = 'No identity proof for this mandate.';
@@ -111,7 +111,7 @@ async function show(pid) {
 }
 
 async function main() {
-  deployment = await fetch('deployment.json').then((r) => r.json());
+  deployment = await fetch('deployment.json', { cache: 'no-store' }).then((r) => r.json());
   contract = ContractAddress.create(BigInt(deployment.contract.index), 0n);
   schema = toBuffer((await client.getEmbeddedSchema(ModuleReference.fromHexString(deployment.module.ref))).buffer);
   $('#contract').innerHTML = `<a href="${CCDSCAN}/?dcount=1&dentity=contract&dcontractAddressIndex=${deployment.contract.index}&dcontractAddressSubIndex=0" target="_blank" rel="noopener">contract &lt;${deployment.contract.index},0&gt;</a>`;
@@ -123,7 +123,7 @@ async function main() {
   const start = Number.isInteger(fromHash) && fromHash >= 0 && fromHash < n && location.search ? fromHash : n - 1;
   sel.value = String(start);
   sel.addEventListener('change', () => { history.replaceState(null, '', `?payment=${sel.value}`); show(Number(sel.value)).catch(fail); });
-  const log = await fetch('log/actions.jsonl').then((r) => r.text()).then((t) => t.trim().split('\n').filter(Boolean).map(JSON.parse)).catch(() => []);
+  const log = await fetch('log/actions.jsonl', { cache: 'no-store' }).then((r) => r.text()).then((t) => t.trim().split('\n').filter(Boolean).map(JSON.parse)).catch(() => []);
   const label = { create_mandate: 'Owner created mandate', refuse: 'Agent refused', pay: 'Agent paid', pay_rejected_on_chain: 'Contract rejected payment', revoke: 'Owner revoked mandate' };
   $('#activity').innerHTML = log.slice().reverse().map((l) => `<li class="${l.action}">
     <span class="when">${new Date(l.at).toISOString().slice(0, 16).replace('T', ' ')}</span>
