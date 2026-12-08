@@ -3,7 +3,7 @@ import { AccountAddress, CIS4, getPublicData, VerifiablePresentation, verifyPres
 
 /** Challenge = SHA-256 of the canonical mandate terms, so a proof cannot be reused for other terms. */
 export const challengeFor = (t, sha256) =>
-  sha256(JSON.stringify([t.contract, t.owner, t.agent, t.merchant, t.cap, t.maxPerPayment, t.expiry, t.purpose]));
+  sha256(JSON.stringify([t.contract, t.owner, t.agent, t.agentToken, t.merchant, t.cap, t.maxPerPayment, t.expiry, t.purpose]));
 
 /**
  * Checks the ZK proof against the credential commitments on chain, that the credential is active and belongs to
@@ -33,4 +33,15 @@ export async function verifyIdentity(client, presentationJson, { owner, challeng
   report.issuer = cred.issuer;
   report.ok = Object.values(report.checks).every(Boolean);
   return report;
+}
+
+/** Agent Registry (CIS-8004) side, via the official resolver: badge valid, owned by the mandate owner, same token as the mandate. */
+export async function verifyAgentBadge(fetchFn, badge, mandate) {
+  const v = await (await fetchFn(`https://agent-registry-mcp.concordium.com/v1/check-badge/${badge}`)).json();
+  const checks = {
+    badgeValid: v.badge_valid === true && v.on_chain?.status === 'Active',
+    agentOwnedByMandateOwner: v.on_chain?.owner_account === mandate.owner,
+    badgeIsMandateToken: Number(v.token_id) === Number(mandate.agent_token),
+  };
+  return { checks, ok: Object.values(checks).every(Boolean), badge, cardUrl: v.agent_uri };
 }

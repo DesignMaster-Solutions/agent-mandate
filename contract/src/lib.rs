@@ -1,5 +1,7 @@
 //! Agent Mandate: a person (owner) escrows CCD under a mandate that lets one agent account pay
 //! one merchant, per-payment and total caps, until an expiry. The contract, not the agent, moves the money.
+//! The agent must be registered in the Concordium Agent Registry (CIS-8004): the contract checks on chain that the
+//! agent NFT is owned by the mandate owner, that its agentWallet is the paying account, and that it is still Active.
 #![no_std]
 use concordium_std::*;
 
@@ -9,6 +11,8 @@ pub type MandateId = u64;
 pub struct Mandate {
     pub owner: AccountAddress,
     pub agent: AccountAddress,
+    /// CIS-8004 token id of the agent in the Agent Registry (its Verified by Concordium badge).
+    pub agent_token: u64,
     pub merchant: AccountAddress,
     /// Total the agent may spend (equal to the CCD escrowed at creation).
     pub cap: Amount,
@@ -33,6 +37,7 @@ pub struct Payment {
 #[derive(Serial, DeserialWithState)]
 #[concordium(state_parameter = "S")]
 pub struct State<S = StateApi> {
+    registry: ContractAddress,
     next_mandate: MandateId,
     next_payment: u64,
     mandates: StateMap<MandateId, Mandate, S>,
@@ -52,6 +57,10 @@ pub enum Error {
     OverMandateCap,
     InvalidMandate,
     TransferFailed,
+    AgentNotRegistered,
+    AgentNotOwnedByOwner,
+    AgentWalletMismatch,
+    AgentRevokedInRegistry,
 }
 
 impl From<TransferError> for Error {
@@ -61,6 +70,7 @@ impl From<TransferError> for Error {
 #[derive(Serialize, SchemaType)]
 pub struct CreateParams {
     pub agent: AccountAddress,
+    pub agent_token: u64,
     pub merchant: AccountAddress,
     pub max_per_payment: Amount,
     pub expiry: Timestamp,
@@ -89,6 +99,48 @@ pub enum Event {
     Revoked { mandate_id: MandateId, refunded: Amount },
 }
 
+/// What the mandate needs from the CIS-8004 `agentOf` answer (fields after `status` are not read).
+#[derive(Deserial)]
+struct RegistryAgent {
+    _token_id: TokenIdBytes,
+    owner_account: AccountAddress,
+    _agent_uri: Option<String>,
+    _metadata_hash: Option<[u8; 32]>,
+    _external_reference: Option<ExternalReference>,
+    agent_wallet: Option<AccountAddress>,
+    status: RegistryStatus,
+}
+#[derive(Deserial)]
+struct ExternalReference { _contract_address: ContractAddress, _kind: ExternalKind }
+#[derive(Deserial)]
+enum ExternalKind { Cis8 { _namespace: String, _key_type: String, _public_key: Vec<u8> } }
+#[derive(Deserial, PartialEq, Eq)]
+enum RegistryStatus { Active, Revoked }
+/// CIS-2 style token id: u8 length + bytes.
+struct TokenIdBytes;
+impl Deserial for TokenIdBytes {
+    fn deserial<R: Read>(source: &mut R) -> ParseResult<Self> {
+        let n = u8::deserial(source)?;
+        for _ in 0..n { u8::deserial(source)?; }
+        Ok(TokenIdBytes)
+    }
+}
+
+/// Reads the agent from the Agent Registry and checks it is Active, owned by `owner` and pays from `wallet`.
+fn registry_check(host: &Host<State>, token: u64, owner: &AccountAddress, wallet: &AccountAddress) -> Result<(), Error> {
+    let registry = host.state().registry;
+    let param = (8u8, token); // TokenIdU64: length 8 + little-endian bytes
+    let mut rv = host.invoke_contract_read_only(&registry, &param, EntrypointName::new_unchecked("agentOf"), Amount::zero())
+        .map_err(|_| Error::AgentNotRegistered)?
+        .ok_or(Error::AgentNotRegistered)?;
+    let agent: Option<RegistryAgent> = rv.get().map_err(|_| Error::AgentNotRegistered)?;
+    let agent = agent.ok_or(Error::AgentNotRegistered)?;
+    ensure!(agent.status == RegistryStatus::Active, Error::AgentRevokedInRegistry);
+    ensure!(agent.owner_account == *owner, Error::AgentNotOwnedByOwner);
+    ensure!(agent.agent_wallet == Some(*wallet), Error::AgentWalletMismatch);
+    Ok(())
+}
+
 /// The single rule both `check` (dry run) and `pay` (real) apply.
 pub fn evaluate(m: &Mandate, agent: &AccountAddress, amount: Amount, now: Timestamp) -> Result<(), Error> {
     ensure!(m.agent == *agent, Error::NotAgent);
@@ -99,9 +151,11 @@ pub fn evaluate(m: &Mandate, agent: &AccountAddress, amount: Amount, now: Timest
     Ok(())
 }
 
-#[init(contract = "agent_mandate", event = "Event")]
-fn init(_ctx: &InitContext, sb: &mut StateBuilder) -> InitResult<State> {
-    Ok(State { next_mandate: 0, next_payment: 0, mandates: sb.new_map(), payments: sb.new_map() })
+/// Parameter: the CIS-8004 Agent Registry the mandates trust.
+#[init(contract = "agent_mandate", parameter = "ContractAddress", event = "Event")]
+fn init(ctx: &InitContext, sb: &mut StateBuilder) -> InitResult<State> {
+    let registry: ContractAddress = ctx.parameter_cursor().get()?;
+    Ok(State { registry, next_mandate: 0, next_payment: 0, mandates: sb.new_map(), payments: sb.new_map() })
 }
 
 /// Owner escrows the attached CCD as the mandate cap.
@@ -113,11 +167,12 @@ fn create_mandate(ctx: &ReceiveContext, host: &mut Host<State>, amount: Amount, 
     ensure!(amount.micro_ccd > 0 && p.max_per_payment.micro_ccd > 0 && p.max_per_payment <= amount, Error::InvalidMandate);
     ensure!(p.expiry > ctx.metadata().slot_time(), Error::InvalidMandate);
     ensure!(p.purpose.len() <= 200, Error::InvalidMandate);
+    registry_check(host, p.agent_token, &owner, &p.agent)?;
     let state = host.state_mut();
     let id = state.next_mandate;
     state.next_mandate += 1;
     let _ = state.mandates.insert(id, Mandate {
-        owner, agent: p.agent, merchant: p.merchant, cap: amount, max_per_payment: p.max_per_payment,
+        owner, agent: p.agent, agent_token: p.agent_token, merchant: p.merchant, cap: amount, max_per_payment: p.max_per_payment,
         spent: Amount::zero(), expiry: p.expiry, revoked: false, purpose: p.purpose, identity_proof: p.identity_proof,
     });
     logger.log(&Event::MandateCreated { mandate_id: id, owner, agent: p.agent, merchant: p.merchant, cap: amount }).ok();
@@ -132,9 +187,14 @@ fn pay(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> Res
     ensure!(p.order_ref.len() <= 100, Error::ParseParams);
     let agent = match ctx.sender() { Address::Account(a) => a, _ => bail!(Error::NotAgent) };
     let now = ctx.metadata().slot_time();
+    let (owner, token) = {
+        let m = host.state().mandates.get(&p.mandate_id).ok_or(Error::UnknownMandate)?;
+        evaluate(&m, &agent, p.amount, now)?;
+        (m.owner, m.agent_token)
+    };
+    registry_check(host, token, &owner, &agent)?;
     let merchant = {
         let mut m = host.state_mut().mandates.get_mut(&p.mandate_id).ok_or(Error::UnknownMandate)?;
-        evaluate(&m, &agent, p.amount, now)?;
         m.spent += p.amount;
         m.merchant
     };
@@ -167,8 +227,12 @@ fn revoke(ctx: &ReceiveContext, host: &mut Host<State>, logger: &mut Logger) -> 
 #[receive(contract = "agent_mandate", name = "check", parameter = "CheckParams", error = "Error")]
 fn check(ctx: &ReceiveContext, host: &Host<State>) -> Result<(), Error> {
     let p: CheckParams = ctx.parameter_cursor().get()?;
-    let m = host.state().mandates.get(&p.mandate_id).ok_or(Error::UnknownMandate)?;
-    evaluate(&m, &p.agent, p.amount, ctx.metadata().slot_time())
+    let (owner, token) = {
+        let m = host.state().mandates.get(&p.mandate_id).ok_or(Error::UnknownMandate)?;
+        evaluate(&m, &p.agent, p.amount, ctx.metadata().slot_time())?;
+        (m.owner, m.agent_token)
+    };
+    registry_check(host, token, &owner, &p.agent)
 }
 
 #[receive(contract = "agent_mandate", name = "view_mandate", parameter = "MandateId", return_value = "Mandate", error = "Error")]
@@ -184,9 +248,9 @@ fn view_payment(ctx: &ReceiveContext, host: &Host<State>) -> Result<Payment, Err
 }
 
 #[derive(Serialize, SchemaType)]
-pub struct Counts { pub mandates: u64, pub payments: u64 }
+pub struct Counts { pub mandates: u64, pub payments: u64, pub registry: ContractAddress }
 
 #[receive(contract = "agent_mandate", name = "view_counts", return_value = "Counts")]
 fn view_counts(_ctx: &ReceiveContext, host: &Host<State>) -> ReceiveResult<Counts> {
-    Ok(Counts { mandates: host.state().next_mandate, payments: host.state().next_payment })
+    Ok(Counts { mandates: host.state().next_mandate, payments: host.state().next_payment, registry: host.state().registry })
 }

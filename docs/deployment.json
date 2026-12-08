@@ -1,20 +1,21 @@
 {
   "network": "testnet",
   "module": {
-    "ref": "59ca2569ca49df920701220dc1882abf300c757352c7c2c32454d6734e99b353",
-    "tx": "082e25e7a790afe07b67389523009a8a9ac1db2a3d7f89726d64577389fb533d"
+    "ref": "2be5dfdd5a7cb342dd134d63924cba2e81f3ceb412c1f8a1c1f6e17d5b353aec",
+    "tx": "7e8b8ad0869a49dc62b61b6016307ce63cea2566ba963501533157cf63086dac"
   },
   "contract": {
-    "index": "13335",
+    "index": "13336",
     "subindex": 0,
-    "initTx": "49a6a8b2d6dce4402c971effde50b923827c0ece0b50f782961ef96b5ea80c3c"
+    "initTx": "eb70f1273d64f1b09617261f22b29e43631857075d4ce8c6b92d642d293d67eb"
   },
   "agentRegistry": {
     "contract": "12802,0",
     "tokenId": 2029,
     "registerTx": "e6c2b0ce2ebad30ca7487ea3234d5ee6ad156a6ca3aed6d7e896d80a816a6785",
     "badge": "JyP9YMq4UiZxs4QuxbXuQ",
-    "cardHash": "a969aa270b554c667e9b8befff76c454eda89eeb68cd76e1f330cae72f9025de",
-    "setUriTx": "e9c1e35e0ad247a2de07e94836b9333b83849198d5000f5829ce5483b24f2342"
-  }
+    "cardHash": "03a1032d6b5d3c08eaf6a80f2cec12e260bf663352c38149b2dd561ecfedb0fe",
+    "setUriTx": "6e3b772f48e67241ecc52cec1493e7419a0a2d338785a13960ee1f2725015a64"
+  },
+  "registry": "12802,0"
 }

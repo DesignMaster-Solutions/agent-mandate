@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { AccountAddress } from '@concordium/web-sdk';
 import { account, contractAddress, deployment, errName, invoke, update, txUrl, ROOT } from './lib.mjs';
 import { challengeFor, prove, sha256, verify } from './identity.mjs';
+import { verifyAgentBadge } from './verify-core.mjs';
+import { tool } from './registry.mjs';
 
 const CATALOG = `${ROOT}docs/catalog.json`;
 const PROOFS = `${ROOT}docs/proofs`;
@@ -16,6 +18,10 @@ const REASONS = {
   OverMandateCap: 'the amount would exceed the total the owner allowed',
   UnknownMandate: 'there is no such mandate',
   WrongMerchant: 'the mandate only allows paying a different merchant',
+  AgentRevokedInRegistry: 'the owner revoked this agent in the Concordium Agent Registry',
+  AgentWalletMismatch: 'this account is not the agent wallet registered in the Agent Registry',
+  AgentNotOwnedByOwner: 'the agent in the Agent Registry is not owned by the mandate owner',
+  AgentNotRegistered: 'the agent is not registered in the Concordium Agent Registry',
 };
 const toCcd = (micro) => Number(BigInt(micro)) / 1e6;
 const micro = (ccdValue) => String(Math.round(Number(ccdValue) * 1e6));
@@ -34,7 +40,7 @@ async function mandate(id) {
 function printMandate(id, m) {
   console.log(`Mandate #${id}  (contract <${deployment().contract.index},0> on Concordium testnet)`);
   console.log(`  owner     ${m.owner}`);
-  console.log(`  agent     ${m.agent}`);
+  console.log(`  agent     ${m.agent}  (Agent Registry token ${m.agent_token})`);
   console.log(`  merchant  ${m.merchant}`);
   console.log(`  purpose   ${m.purpose}`);
   console.log(`  cap       ${toCcd(m.cap)} CCD   spent ${toCcd(m.spent)} CCD   per payment <= ${toCcd(m.max_per_payment)} CCD`);
@@ -48,6 +54,7 @@ const commands = {
     const owner = account(opt('as', 'owner'));
     const terms = {
       contract: deployment().contract.index, owner: owner.address.address, agent: addr(opt('agent', 'agent')),
+      agentToken: Number(opt('token', deployment().agentRegistry.tokenId)),
       merchant: addr(opt('merchant', 'merchant')), cap: micro(opt('cap', 50)), maxPerPayment: micro(opt('per', 20)),
       expiry: new Date(Date.now() + Number(opt('days', 7)) * 86400e3).toISOString().replace(/\.\d+Z$/, 'Z'),
       purpose: opt('purpose', 'Buy coffee supplies'),
@@ -60,10 +67,12 @@ const commands = {
     console.log(`    proof ok, sha256 ${proofHash}`);
     console.log(`2/2 Escrowing ${toCcd(terms.cap)} CCD into mandate #${id}...`);
     const r = await update(owner, 'create_mandate', {
-      agent: terms.agent, merchant: terms.merchant, max_per_payment: terms.maxPerPayment, expiry: terms.expiry,
+      agent: terms.agent, agent_token: terms.agentToken, merchant: terms.merchant, max_per_payment: terms.maxPerPayment, expiry: terms.expiry,
       purpose: terms.purpose, identity_proof: { Some: [proofHash] },
     }, toCcd(terms.cap));
-    if (r.summary.transactionType !== 'update' || r.summary.rejectReason) throw new Error(`create failed ${txUrl(r.hash)}`);
+    if (r.summary.transactionType !== 'update' || r.summary.rejectReason) {
+      throw new Error(`create failed ${txUrl(r.hash)} ${JSON.stringify(r.summary.rejectReason, (k, v) => (typeof v === 'bigint' ? `${v}` : v))}`);
+    }
     fs.writeFileSync(`${PROOFS}/mandate-${id}.json`, JSON.stringify({ terms, presentation }, null, 2) + '\n');
     log({ role: 'owner', action: 'create_mandate', mandate: id, tx: r.hash });
     console.log(`    created ${txUrl(r.hash)}`);
@@ -123,13 +132,16 @@ const commands = {
     if (!fs.existsSync(file) || !m.identity_proof?.Some) return console.log('No identity proof for this mandate.');
     const { terms, presentation } = JSON.parse(fs.readFileSync(file));
     const termsMatch = terms.owner === m.owner && terms.agent === m.agent && terms.merchant === m.merchant
-      && new Date(terms.expiry).getTime() === new Date(m.expiry).getTime() && terms.cap === String(m.cap) && terms.maxPerPayment === String(m.max_per_payment) && terms.purpose === m.purpose;
+      && Number(terms.agentToken) === Number(m.agent_token) && new Date(terms.expiry).getTime() === new Date(m.expiry).getTime() && terms.cap === String(m.cap) && terms.maxPerPayment === String(m.max_per_payment) && terms.purpose === m.purpose;
     const rep = await verify(presentation, { owner: m.owner, challenge: challengeFor(terms) });
     rep.checks.hashMatchesChain = rep.proofHash === m.identity_proof.Some[0];
     rep.checks.termsMatchChain = termsMatch;
+    const badge = (await tool('token_address', { contract_index: 12802, contract_subindex: 0, token_id: Number(m.agent_token) })).token_address;
+    console.log(`  Agent Registry badge ${badge} (CIS-8004 <12802,0> token ${m.agent_token})`);
+    Object.assign(rep.checks, (await verifyAgentBadge(fetch, badge, m)).checks);
     rep.ok = Object.values(rep.checks).every(Boolean);
     for (const [k, v] of Object.entries(rep.checks)) console.log(`  ${v ? 'PASS' : 'FAIL'}  ${k}`);
-    console.log(rep.ok ? 'VERIFIED: a person with a Concordium identity, 18+, authorized this agent for these terms.' : 'NOT VERIFIED');
+    console.log(rep.ok ? 'VERIFIED: a person with a Concordium identity, 18+, owns this registered agent and authorized it for these terms.' : 'NOT VERIFIED');
   },
 };
 

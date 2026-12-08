@@ -58,7 +58,7 @@
         "description": "Agent Mandate: this agent pays only through the mandate contract below; merchants verify the mandate and the owner ZK identity proof.",
         "required": false,
         "params": {
-          "mandateContract": "ccd:4221332d34e1694168c2a0c0b3fd0f27:13335.0",
+          "mandateContract": "ccd:4221332d34e1694168c2a0c0b3fd0f27:13336.0",
           "merchantView": "https://designmaster-solutions.github.io/agent-mandate/"
         }
       }

@@ -1,4 +1,0 @@
-{"at":"2026-12-08T16:58:19.684Z","role":"owner","action":"create_mandate","mandate":0,"tx":"319e5ce713e2bedf9bc19b14e00b1e9518c880edcbf8b531836c61af7d88a0ad"}
-{"at":"2026-12-08T16:58:26.115Z","role":"agent","action":"refuse","mandate":0,"sku":"grinder","qty":1,"amount":45,"reason":"OverPerPaymentLimit"}
-{"at":"2026-12-08T16:58:31.610Z","role":"agent","action":"pay_rejected_on_chain","mandate":0,"sku":"grinder","qty":1,"amount":45,"orderRef":"grinderx1#mxey0z8k","tx":"4cc7431b12b8a78ed248ee43cc6a96290c29cc3a0559b3ed0ce2be80f1661a1a"}
-{"at":"2026-12-08T16:58:43.540Z","role":"agent","action":"pay","mandate":0,"sku":"beans-1kg","qty":1,"amount":12,"orderRef":"beans-1kgx1#mxey173b","tx":"fe2c8adf58bc33803dd90c97c1dae8939c6bc3faa45f680e38a6922ef3e20a3e"}
