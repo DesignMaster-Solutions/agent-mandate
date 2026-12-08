@@ -5,8 +5,11 @@ verified person stands behind the agent, without learning who they are.** Built 
 Concordium Trusted Agents Hackathon (Encode Club, December 2026).
 
 - Merchant view (live, reads testnet from your browser): https://designmaster-solutions.github.io/agent-mandate/
-- Contract on testnet: `<13335,0>`, module `59ca2569ca49df920701220dc1882abf300c757352c7c2c32454d6734e99b353`
-  ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&dcontractAddressIndex=13335&dcontractAddressSubIndex=0))
+- Mandate contract on testnet: `<13336,0>`, module `2be5dfdd5a7cb342dd134d63924cba2e81f3ceb412c1f8a1c1f6e17d5b353aec`
+  ([CCDScan](https://testnet.ccdscan.io/?dcount=1&dentity=contract&dcontractAddressIndex=13336&dcontractAddressSubIndex=0))
+- The agent in the Concordium Agent Registry (CIS-8004 `<12802,0>`, testnet): token 2029, Verified by Concordium badge
+  `JyP9YMq4UiZxs4QuxbXuQ` ([badge check](https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9YMq4UiZxs4QuxbXuQ),
+  [Agent Card](https://designmaster-solutions.github.io/agent-mandate/.well-known/agent-card.json))
 
 ## The problem
 
@@ -31,6 +34,12 @@ a funded wallet or a card number means trusting the agent with everything.
  4. owner can revoke any time ─────────▶  revoke: unspent CCD back to owner
 ```
 
+- **The agent is a registered, accountable agent.** It is minted in the official Concordium Agent Registry
+  (CIS-8004, ERC-8004 compatible) by the owner's account, with its payment wallet bound on chain by a signature from
+  the agent's own key, and an Agent Card carrying the Verified by Concordium badge. The mandate contract calls the
+  registry **on chain** (`agentOf`): it accepts a mandate only if the agent NFT is owned by the person creating it and
+  its `agentWallet` is the paying account, and it re-checks on every payment that the agent is still Active. Revoking
+  the agent in the registry stops every mandate at once.
 - **The agent never holds the owner's money.** The CCD sits in the contract; the contract pays only the named merchant,
   only from the named agent account, only within the per-payment limit, the total cap and the expiry. Even an agent
   that ignores its own check (`--force`) gets rejected on chain, and nothing moves.
@@ -40,13 +49,16 @@ a funded wallet or a card number means trusting the agent with everything.
   for other terms; its SHA-256 is stored in the mandate on chain.
 - **Anyone can verify.** The merchant page (static, GitHub Pages) uses the Concordium gRPC-web endpoint to read the
   contract and verify the proof against the credential commitments on chain: proof hash matches the chain, terms match,
-  ZK proof valid, challenge bound to the mandate, age statement, credential active, credential belongs to the owner.
+  ZK proof valid, challenge bound to the mandate, age statement, credential active, credential belongs to the owner,
+  and the agent's badge (valid, owned by the same person, the token the mandate names).
 
 ## What works today (tested on testnet, 8 December 2026)
 
 | Piece | Status |
 |---|---|
-| Rust contract (`contract/`), 6 integration tests (`cargo concordium test`) | deployed and initialized on testnet |
+| Rust contract (`contract/`), 8 integration tests (`cargo concordium test`), two of them against the real CIS-8004 registry module downloaded from testnet | deployed and initialized on testnet |
+| Agent registered in the Concordium Agent Registry, agentWallet bound with a signature, Agent Card with the badge re-anchored by hash (`agent/scripts/register-agent.mjs`, `set-agent-wallet.mjs`, built with the hosted Agent Registry MCP service) | `badge_valid: true` on the official resolver |
+| Cross-contract check of the registry at mandate creation and at every payment | works on testnet |
 | Testnet accounts created from code: identity request to the Test IdP, credential deployment, faucet (`agent/scripts/`) | done, 3 accounts (owner, agent, merchant) |
 | ZK identity proof (age 18+, bound to the mandate) generated with the owner's seed and verified against chain | works; 4 network tests incl. tampered proof, other terms, other account (`npm test`) |
 | CLI agent: buys from the demo catalog, checks the mandate, pays through the contract or refuses with the reason | works; actions logged in `docs/log/actions.jsonl` |
@@ -68,7 +80,9 @@ cd contract && cargo concordium test --out dist/module.wasm.v1 --schema-embed --
 cd ../agent && npm install
 node scripts/id-request.mjs          # identity request to the Concordium Test IdP; then fill the test form it returns
 node scripts/create-account.mjs 0 owner && node scripts/create-account.mjs 1 agent && node scripts/create-account.mjs 2 merchant
-node scripts/deploy.mjs              # deploys and initializes your own instance, writes docs/deployment.json
+node scripts/deploy.mjs              # deploys and initializes your own instance (trusting registry <12802,0>)
+node scripts/register-agent.mjs      # mints the agent in the Agent Registry, publishes + anchors the Agent Card
+node scripts/set-agent-wallet.mjs    # binds the agent account as agentWallet (signed by the agent key)
 
 # the loop
 node cli.mjs owner create --cap 50 --per 20 --days 7 --purpose "Weekly coffee supplies for the office"
@@ -85,8 +99,11 @@ The merchant page is `docs/` (build `app.js` with `npx esbuild web/merchant.mjs 
 
 ## Concordium components used
 
-- Smart contract in Rust with `concordium-std` 11 (escrow, events, payable entrypoint, views), tested with
-  `concordium-smart-contract-testing`, built and schema-embedded with `cargo-concordium` 5.
+- Smart contract in Rust with `concordium-std` 11 (escrow, events, payable entrypoint, views, read-only cross-contract
+  call to the registry), tested with `concordium-smart-contract-testing`, built and schema-embedded with `cargo-concordium` 5.
+- Concordium Agent Registry: CIS-8004 (`register`, `setAgentWallet`, `setAgentURI`, `agentOf`), the Agent Card with the
+  Verified by Concordium badge (A2A extension + ERC-8004 registration), the hosted Agent Registry MCP service and its
+  badge resolver.
 - Concordium identity layer: Test identity provider (identity object V1), credential deployment to create accounts.
 - Zero-knowledge proofs over identity attributes (Web3 ID verifiable presentation for an account credential, range
   statement on date of birth), verified with `getPublicData` and `verifyPresentation`.
@@ -104,10 +121,18 @@ What changes, in order:
 3. **Stablecoin instead of CCD.** Escrow a Concordium protocol-level token (PLT) or a CIS-2 stablecoin so caps are
    in a fiat unit; the cap/limit checks stay the same.
 4. **Merchant allow-list and per-category caps**, plus an audit of the contract before real money.
-5. **Agent identity.** Bind the agent account to its operator with its own credential or a Web3 ID credential issued
-   by the agent provider, so merchants also see who runs the agent.
+5. **Point at the mainnet registry** `<10082,0>` (init parameter) and register the agent there; optionally bind the
+   agent's EVM/Solana key with CIS-8 so agents that pay on other chains carry the same badge.
+6. **x402 / sponsored transactions** so the agent pays fees from the mandate instead of holding CCD for gas.
 
-Not done and not claimed: mainnet deployment, wallet-based signing, stablecoins, an LLM planner.
+Not done and not claimed: mainnet deployment, wallet-based signing, stablecoins, x402, CIS-8 cross-chain keys,
+an LLM planner. The agent account still pays its own small transaction fees in testnet CCD.
+
+## Agent Card extension
+
+The card at `docs/.well-known/agent-card.json` carries the standard Verified by Concordium badge extension and one more
+A2A extension, `agent-mandate`, whose `params.mandateContract` (CAIP-10) tells any counterparty that this agent only
+pays through that mandate contract, and `params.merchantView` where to verify a payment.
 
 ## Team
 
