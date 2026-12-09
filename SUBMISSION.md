@@ -40,7 +40,7 @@ https://github.com/DesignMaster-Solutions/agent-mandate
 
 ## Demo video
 
-https://youtu.be/bf8NwRylcB4
+https://youtu.be/BRlXZo7oWrE (2:52, updated 9 Dec with x402 and sponsored gas; first cut https://youtu.be/bf8NwRylcB4)
 
 ## Testnet link
 
