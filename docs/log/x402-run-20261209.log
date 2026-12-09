@@ -1,0 +1,17 @@
+== 2026-12-09T00:22:04Z agent fetch filters-100 (mandate #2, sponsored)
+GET http://localhost:4020/item/filters-100 -> 402
+402 Payment Required: 3 CCD to 4D1NY5t8Z8u8CxzqdXBp5wCQmVqbkN7tLWZJjLZxe3kzbssmJy, order filters-100x1#x402-3cf3886321
+PAID through mandate #2, payment #4, gas sponsored by owner: https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079
+GET http://localhost:4020/item/filters-100 with X-PAYMENT -> 200 {"order":"filters-100x1#x402-3cf3886321","item":"1 x Paper filters, 100 pcs","mandate":"2","status":"paid, shipping"}
+X-PAYMENT-RESPONSE {"success":true,"transaction":"bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079","network":"ccd:4221332d34e1694168c2a0c0b3fd0f27","paymentId":4}
+replay of the same X-PAYMENT -> 402 {"x402Version":1,"error":"payment already used","accepts":[]}
+== agent fetch beans-1kg (12 CCD > per-payment 5)
+GET http://localhost:4020/item/beans-1kg -> 402
+402 Payment Required: 12 CCD to 4D1NY5t8Z8u8CxzqdXBp5wCQmVqbkN7tLWZJjLZxe3kzbssmJy, order beans-1kgx1#x402-41fa3371b0
+REFUSED: the amount is above the per-payment limit the owner set (OverPerPaymentLimit). No transaction sent.
+== merchant log
+x402 merchant on http://localhost:4020/item/<sku>
+[merchant] {"action":"x402_challenge","orderRef":"filters-100x1#x402-3cf3886321","amount":"3000000"}
+[merchant] {"action":"x402_served","orderRef":"filters-100x1#x402-3cf3886321","paymentId":4,"tx":"bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079"}
+[merchant] {"action":"x402_refused","error":"payment already used"}
+[merchant] {"action":"x402_challenge","orderRef":"beans-1kgx1#x402-41fa3371b0","amount":"12000000"}

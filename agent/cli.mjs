@@ -6,6 +6,7 @@ import { account, contractAddress, deployment, errName, invoke, update, txUrl, R
 import { challengeFor, prove, sha256, verify } from './identity.mjs';
 import { verifyAgentBadge } from './verify-core.mjs';
 import { tool } from './registry.mjs';
+import { serve, paymentHeader, unb64 } from './x402.mjs';
 
 const CATALOG = `${ROOT}docs/catalog.json`;
 const PROOFS = `${ROOT}docs/proofs`;
@@ -122,6 +123,52 @@ const commands = {
     console.log(rejected ? `REJECTED ON CHAIN, nothing moved: ${txUrl(r.hash)}` : `PAID ${amount} CCD to merchant: ${txUrl(r.hash)}`);
   },
 
+  // merchant serve [--port 4020]: x402 paywall, GET /item/<sku>?qty=N answers 402 until a mandate payment for that order exists
+  async 'merchant serve'() {
+    const port = Number(opt('port', 4020));
+    const lookup = async (id) => { const r = await invoke('view_payment', id); return r.ok ? r.value : null; };
+    await serve({ catalog: JSON.parse(fs.readFileSync(CATALOG)), contract: deployment().contract.index, lookup, port,
+      onEvent: (e) => { log({ role: 'merchant', ...e }); console.log(`[merchant] ${JSON.stringify(e)}`); } });
+    console.log(`x402 merchant on http://localhost:${port}/item/<sku>`);
+    await new Promise(() => {});
+  },
+
+  // agent fetch <mandateId> <url> [--sponsor owner]: x402 client, pays the 402 through the mandate and retries
+  async 'agent fetch'() {
+    const [id, url] = [Number(args[2]), args[3]];
+    const agent = account(opt('as', 'agent'));
+    const first = await fetch(url);
+    console.log(`GET ${url} -> ${first.status}`);
+    if (first.status !== 402) return console.log(await first.text());
+    const req = (await first.json()).accepts.find((a) => a.scheme === 'mandate');
+    if (!req) throw new Error('merchant offers no mandate scheme');
+    console.log(`402 Payment Required: ${Number(req.maxAmountRequired) / 1e6} CCD to ${req.payTo}, order ${req.extra.orderRef}`);
+    const m = await mandate(id);
+    let reason = m.merchant !== req.payTo ? 'WrongMerchant' : null;
+    if (!reason) {
+      const chk = await invoke('check', { mandate_id: id, agent: agent.address.address, amount: req.maxAmountRequired }, agent.address);
+      if (!chk.ok) reason = errName(chk.error);
+    }
+    if (reason) {
+      log({ role: 'agent', action: 'x402_refuse', mandate: id, orderRef: req.extra.orderRef, reason });
+      return console.log(`REFUSED: ${REASONS[reason] ?? reason} (${reason}). No transaction sent.`);
+    }
+    const sponsor = opt('sponsor') ? account(opt('sponsor')) : null;
+    const r = await update(agent, 'pay', { mandate_id: id, amount: req.maxAmountRequired, order_ref: req.extra.orderRef }, 0, sponsor);
+    if (r.summary.rejectReason) return console.log(`REJECTED ON CHAIN, nothing moved: ${txUrl(r.hash)}`);
+    const n = Number((await invoke('view_counts')).value.payments);
+    let pid = -1;
+    for (let i = n - 1; i >= Math.max(0, n - 50) && pid < 0; i--) if ((await invoke('view_payment', i)).value?.order_ref === req.extra.orderRef) pid = i;
+    console.log(`PAID through mandate #${id}, payment #${pid}${r.summary.sponsor ? ', gas sponsored by ' + sponsor.label : ''}: ${txUrl(r.hash)}`);
+    log({ role: 'agent', action: 'x402_pay', mandate: id, orderRef: req.extra.orderRef, payment: pid, tx: r.hash });
+    const second = await fetch(url, { headers: { 'X-PAYMENT': paymentHeader(req, pid, r.hash) } });
+    console.log(`GET ${url} with X-PAYMENT -> ${second.status} ${await second.text()}`);
+    const rcpt = second.headers.get('x-payment-response');
+    if (rcpt) console.log(`X-PAYMENT-RESPONSE ${JSON.stringify(unb64(rcpt))}`);
+    const replay = await fetch(url, { headers: { 'X-PAYMENT': paymentHeader(req, pid, r.hash) } });
+    console.log(`replay of the same X-PAYMENT -> ${replay.status} ${await replay.text()}`);
+  },
+
   // merchant verify <paymentId>
   async 'merchant verify'() {
     const pid = Number(args[2]);
@@ -151,7 +198,8 @@ const commands = {
 const key = commands[`${args[0]} ${args[1]}`] ? `${args[0]} ${args[1]}` : args[0];
 if (!commands[key]) {
   console.log('usage: cli.mjs owner create [--cap 50 --per 20 --days 7 --purpose "..."] | owner revoke <id> | show <id>\n'
-    + '       cli.mjs agent buy <mandateId> <sku> [qty] [--force] [--sponsor owner] | merchant verify <paymentId>');
+    + '       cli.mjs agent buy <mandateId> <sku> [qty] [--force] [--sponsor owner] | merchant verify <paymentId>\n'
+    + '       cli.mjs merchant serve [--port 4020] | agent fetch <mandateId> <url> [--sponsor owner]   (x402)');
   process.exit(1);
 }
 await commands[key]();

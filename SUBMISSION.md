@@ -25,6 +25,10 @@ What works today on Concordium testnet (tested 8 December 2026):
 - Sponsored transactions: with `--sponsor owner` the agent's payment is an account transaction v1 the owner
   co-signs and pays the gas for, so the agent wallet needs no CCD for fees (testnet payment 477050e6..., agent balance
   unchanged, fee charged to the owner).
+- x402 over HTTP: the merchant answers 402 with x402 payment requirements, the agent pays through its mandate and
+  retries with X-PAYMENT, the merchant serves only after finding that payment in the contract (order, merchant, price,
+  once). Testnet payment bfd72190..., replay refused, over-limit purchase refused with no transaction. Our own
+  `mandate` scheme, not the @x402/concordium `exact` scheme.
 - 8 contract integration tests (two against the real CIS-8004 module downloaded from testnet) and 4 network tests of
   the proof verification (including a tampered proof, other terms and another account).
 
@@ -55,6 +59,7 @@ Agent badge check: https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9
 - Zero-knowledge proofs: Web3 ID verifiable presentation over an account credential (range statement on date of
   birth), verified with getPublicData and verifyPresentation.
 - Sponsored transactions (protocol 10, account transaction v1 with a sponsor co-signature).
+- x402 (HTTP 402 + X-PAYMENT / X-PAYMENT-RESPONSE, CAIP-2 network id of Concordium testnet), settled by the mandate contract.
 - @concordium/web-sdk 12 (gRPC on Node, gRPC-web in the browser), the testnet faucet, CCDScan.
 
 ## Path to mainnet
@@ -63,7 +68,7 @@ Agent badge check: https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9
    (WalletConnect / browser wallet proof request); today the CLI derives the keys from a test seed, as a wallet does.
 2. Mainnet identity providers and the mainnet Agent Registry <10082,0> (the contract takes the registry as an init
    parameter, so no code change).
-3. Escrow in a stablecoin (PLT or CIS-2) instead of CCD, and x402 for agent-to-agent payments; the gas sponsor
+3. Escrow in a stablecoin (PLT or CIS-2) instead of CCD, and the @x402/concordium `exact` scheme through a facilitator next to our mandate scheme; the gas sponsor
    moves from the owner (testnet today) to the merchant or a sponsor service.
 4. Merchant allow-lists and per-category caps, then a contract audit before real money.
-Not done and not claimed: mainnet, wallet signing, stablecoins, x402, CIS-8 cross-chain keys, an LLM planner.
+Not done and not claimed: mainnet, wallet signing, stablecoins, the x402 `exact` scheme/facilitator, CIS-8 cross-chain keys, an LLM planner.

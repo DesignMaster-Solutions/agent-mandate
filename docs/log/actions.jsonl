@@ -10,3 +10,12 @@
 {"at":"2026-12-08T17:12:19.217Z","role":"agent","action":"refuse","mandate":1,"sku":"filters-100","qty":1,"amount":3,"reason":"Revoked"}
 {"at":"2026-12-08T21:21:49.653Z","role":"owner","action":"create_mandate","mandate":2,"tx":"d60e2752ddda487e39b83074536fec9e686ac1d620c6c59dc827aadea1e63952"}
 {"at":"2026-12-08T21:22:01.710Z","role":"agent","action":"pay","mandate":2,"sku":"filters-100","qty":1,"amount":3,"orderRef":"filters-100x1#mxf7ft91","tx":"477050e652be33d59873ebb8461e20ed0a5d069fef7cbc2d4e173c576dc7fdca","feePaidBy":"3kYuWwoeeEsGCt6iiDA2dpbKaoZvbW1EmJBPNGyu8uTMSjiQ97","fee":"26.713426"}
+{"at":"2026-12-09T00:21:48.099Z","role":"merchant","action":"x402_challenge","orderRef":"filters-100x1#x402-4b9b1c027b","amount":"3000000"}
+{"at":"2026-12-09T00:21:54.491Z","role":"agent","action":"x402_pay","mandate":2,"orderRef":"filters-100x1#x402-4b9b1c027b","payment":3,"tx":"099b12ae017e31405c608de91d2cc1a83369ab810654655baceb4042dda2dd33"}
+{"at":"2026-12-09T00:21:54.870Z","role":"merchant","action":"x402_served","orderRef":"filters-100x1#x402-4b9b1c027b","paymentId":3,"tx":"099b12ae017e31405c608de91d2cc1a83369ab810654655baceb4042dda2dd33"}
+{"at":"2026-12-09T00:22:04.910Z","role":"merchant","action":"x402_challenge","orderRef":"filters-100x1#x402-3cf3886321","amount":"3000000"}
+{"at":"2026-12-09T00:22:12.556Z","role":"agent","action":"x402_pay","mandate":2,"orderRef":"filters-100x1#x402-3cf3886321","payment":4,"tx":"bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079"}
+{"at":"2026-12-09T00:22:12.937Z","role":"merchant","action":"x402_served","orderRef":"filters-100x1#x402-3cf3886321","paymentId":4,"tx":"bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079"}
+{"at":"2026-12-09T00:22:12.939Z","role":"merchant","action":"x402_refused","error":"payment already used"}
+{"at":"2026-12-09T00:22:13.098Z","role":"merchant","action":"x402_challenge","orderRef":"beans-1kgx1#x402-41fa3371b0","amount":"12000000"}
+{"at":"2026-12-09T00:22:13.696Z","role":"agent","action":"x402_refuse","mandate":2,"orderRef":"beans-1kgx1#x402-41fa3371b0","reason":"OverPerPaymentLimit"}
