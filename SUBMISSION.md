@@ -28,7 +28,9 @@ What works today on Concordium testnet (tested 8 December 2026):
 - x402 over HTTP: the merchant answers 402 with x402 payment requirements, the agent pays through its mandate and
   retries with X-PAYMENT, the merchant serves only after finding that payment in the contract (order, merchant, price,
   once). Testnet payment bfd72190..., replay refused, over-limit purchase refused with no transaction. Our own
-  `mandate` scheme, not the @x402/concordium `exact` scheme.
+  `mandate` scheme. The same 402 also offers the official @x402/concordium `exact` scheme (V1 sponsored transfer,
+  facilitator verify + settle), so any plain x402 client can buy too: testnet transfer 19b9b1ea..., replay refused
+  (nonce). Exact has no mandate limits, which is why the agent pays with `mandate`.
 - 8 contract integration tests (two against the real CIS-8004 module downloaded from testnet) and 4 network tests of
   the proof verification (including a tampered proof, other terms and another account).
 
@@ -68,7 +70,7 @@ Agent badge check: https://agent-registry-mcp.concordium.com/v1/badge-check/JyP9
    (WalletConnect / browser wallet proof request); today the CLI derives the keys from a test seed, as a wallet does.
 2. Mainnet identity providers and the mainnet Agent Registry <10082,0> (the contract takes the registry as an init
    parameter, so no code change).
-3. Escrow in a stablecoin (PLT or CIS-2) instead of CCD, and the @x402/concordium `exact` scheme through a facilitator next to our mandate scheme; the gas sponsor
+3. Escrow in a stablecoin (PLT or CIS-2) instead of CCD (the `exact` path already takes PLTs through @x402/concordium); the gas sponsor
    moves from the owner (testnet today) to the merchant or a sponsor service.
 4. Merchant allow-lists and per-category caps, then a contract audit before real money.
-Not done and not claimed: mainnet, wallet signing, stablecoins, the x402 `exact` scheme/facilitator, CIS-8 cross-chain keys, an LLM planner.
+Not done and not claimed: mainnet, wallet signing, stablecoins, a hosted facilitator (ours runs inside the merchant), CIS-8 cross-chain keys, an LLM planner.

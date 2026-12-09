@@ -1,0 +1,13 @@
+# buyer (plain x402 client, no mandate)
+GET http://localhost:4031/item/beans-1kg?qty=1 -> 402
+402 Payment Required (exact): 12 CCD to 4D1NY5t8Z8u8CxzqdXBp5wCQmVqbkN7tLWZJjLZxe3kzbssmJy, gas paid by facilitator 3kYuWwoeeEsGCt6iiDA2dpbKaoZvbW1EmJBPNGyu8uTMSjiQ97
+GET http://localhost:4031/item/beans-1kg?qty=1 with PAYMENT-SIGNATURE -> 200 {"item":"1 x Coffee beans, 1 kg","payer":"3Cs2vegr12ruzWVAuRJ8jsKhvYoNgFGBz77QQ4f8UegTmSj6ZM","status":"paid, shipping"}
+PAYMENT-RESPONSE {"success":true,"transaction":"19b9b1ea287ff7ab60e148ad8584f46e0b34373bda743bb8b0017e635bcaff77","network":"ccd:4221332d34e1694168c2a0c0b3fd0f27","payer":"3Cs2vegr12ruzWVAuRJ8jsKhvYoNgFGBz77QQ4f8UegTmSj6ZM"}
+https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=19b9b1ea287ff7ab60e148ad8584f46e0b34373bda743bb8b0017e635bcaff77
+replay of the same PAYMENT-SIGNATURE -> 402 {"x402Version":2,"error":"exact payment invalid: preflight_nonce_mismatch","accepts":[]}
+
+# merchant serve --exact-sponsor owner
+x402 merchant on http://localhost:4031/item/<sku>
+[merchant] {"action":"x402_challenge","orderRef":"beans-1kgx1#x402-df8153713c","amount":"12000000"}
+[merchant] {"action":"x402_served","scheme":"exact","item":"1 x Coffee beans, 1 kg","tx":"19b9b1ea287ff7ab60e148ad8584f46e0b34373bda743bb8b0017e635bcaff77","payer":"3Cs2vegr12ruzWVAuRJ8jsKhvYoNgFGBz77QQ4f8UegTmSj6ZM"}
+[merchant] {"action":"x402_refused","scheme":"exact","error":"exact payment invalid: preflight_nonce_mismatch"}

@@ -67,6 +67,7 @@ a funded wallet or a card number means trusting the agent with everything.
 | Revoke with refund of the unspent escrow | in the contract and tests, shown in the demo |
 | Sponsored transactions (protocol 10, account transaction v1): `agent buy ... --sponsor owner` has the agent sign the payment and the owner co-sign and pay the gas, so the agent wallet needs no CCD for fees | works on testnet: [payment of mandate #2](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=477050e652be33d59873ebb8461e20ed0a5d069fef7cbc2d4e173c576dc7fdca), agent balance identical before and after (19,913.886486 CCD), fee 26.713426 CCD charged to the owner (added 8 December 2026, shown in the updated video) |
 | x402 over HTTP (`agent/x402.mjs`): `merchant serve` answers `402 Payment Required` with x402 payment requirements (CAIP-2 `ccd:4221332d...`, price in microCCD, `payTo`, single-use `orderRef`); `agent fetch` pays through its mandate and retries with `X-PAYMENT`; the merchant serves the item only after finding that payment in the contract state, for that order, merchant and price, once | works on testnet: [x402 payment #4 under mandate #2](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=bfd72190156c2f37c64ead36c19b244e415ee1f1b222d3351d23a2befb3c1079) (gas sponsored by the owner), 200 with `X-PAYMENT-RESPONSE`, replay of the same header refused (402 `payment already used`), a 12 CCD item over the 5 CCD per-payment limit refused by the agent with no transaction; run log in `docs/log/x402-run-20261209.log`, 6 offline tests in `agent/test/x402.test.mjs` (added 9 December 2026, shown in the updated video) |
+| Standard x402 `exact` scheme (`@x402/concordium` 2.33): `merchant serve --exact-sponsor owner` also offers `exact` in the 402; the merchant runs the official facilitator in-process (verify + settle a V1 sponsored transfer, gas paid by the sponsor) against requirements it derives from the URL, never the ones the client sends; `buyer fetch` is a plain x402 client with no mandate. Exact has no mandate limits: an agent under a mandate keeps using `mandate` | works on testnet: [12 CCD exact transfer](https://testnet.ccdscan.io/?dcount=1&dentity=transaction&dhash=19b9b1ea287ff7ab60e148ad8584f46e0b34373bda743bb8b0017e635bcaff77), 200 with `PAYMENT-RESPONSE`, replay refused (`preflight_nonce_mismatch`); run log in `docs/log/x402-exact-run-20261209.log`, offline test that a client-side price is ignored (added 9 December 2026, after the video) |
 
 The "agent" is a deterministic CLI (task → price from the merchant catalog → mandate check → pay or refuse). Any LLM
 planner can sit in front of it; the mandate is the guardrail, not the model.
@@ -95,6 +96,8 @@ node cli.mjs agent buy 0 grinder 1 --force   # sends anyway: the contract reject
 node cli.mjs agent buy 0 filters-100 1 --sponsor owner   # sponsored: the owner pays the gas, the agent pays no fee
 node cli.mjs merchant serve &            # x402 paywall on http://localhost:4020/item/<sku>
 node cli.mjs agent fetch 0 http://localhost:4020/item/filters-100   # 402 -> pay via mandate -> X-PAYMENT -> 200
+node cli.mjs merchant serve --port 4021 --exact-sponsor owner &      # also offers the standard exact scheme
+node cli.mjs buyer fetch http://localhost:4021/item/filters-100      # plain x402 client, exact scheme, no mandate
 node cli.mjs merchant verify 0           # merchant side, same checks as the web page
 node cli.mjs owner revoke 0              # unspent CCD back to the owner
 npm test                                 # proof verification tests against testnet
@@ -132,10 +135,10 @@ What changes, in order:
 5. **Point at the mainnet registry** `<10082,0>` (init parameter) and register the agent there; optionally bind the
    agent's EVM/Solana key with CIS-8 so agents that pay on other chains carry the same badge.
 6. **x402**: the HTTP 402 flow already works on testnet with our own `mandate` scheme (settled by the mandate
-   contract, so every limit applies); next is also accepting the `@x402/concordium` `exact` scheme through a
-   facilitator, and the gas sponsor moves from the owner to the merchant or a sponsor service.
+   contract, so every limit applies) and the official `@x402/concordium` `exact` scheme (facilitator inside the
+   merchant); next the facilitator becomes a hosted service and the gas sponsor moves from the owner to the merchant.
 
-Not done and not claimed: mainnet deployment, wallet-based signing, stablecoins, the `@x402/concordium` `exact` scheme and a facilitator, CIS-8 cross-chain keys,
+Not done and not claimed: mainnet deployment, wallet-based signing, stablecoins, a hosted x402 facilitator, CIS-8 cross-chain keys,
 an LLM planner. Without `--sponsor` the agent account still pays its own small fees in testnet CCD.
 
 ## Agent Card extension

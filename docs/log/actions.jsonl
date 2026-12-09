@@ -19,3 +19,6 @@
 {"at":"2026-12-09T00:22:12.939Z","role":"merchant","action":"x402_refused","error":"payment already used"}
 {"at":"2026-12-09T00:22:13.098Z","role":"merchant","action":"x402_challenge","orderRef":"beans-1kgx1#x402-41fa3371b0","amount":"12000000"}
 {"at":"2026-12-09T00:22:13.696Z","role":"agent","action":"x402_refuse","mandate":2,"orderRef":"beans-1kgx1#x402-41fa3371b0","reason":"OverPerPaymentLimit"}
+{"at":"2026-12-09T03:25:55.218Z","role":"merchant","action":"x402_challenge","orderRef":"beans-1kgx1#x402-df8153713c","amount":"12000000"}
+{"at":"2026-12-09T03:26:02.280Z","role":"merchant","action":"x402_served","scheme":"exact","item":"1 x Coffee beans, 1 kg","tx":"19b9b1ea287ff7ab60e148ad8584f46e0b34373bda743bb8b0017e635bcaff77","payer":"3Cs2vegr12ruzWVAuRJ8jsKhvYoNgFGBz77QQ4f8UegTmSj6ZM"}
+{"at":"2026-12-09T03:26:02.511Z","role":"merchant","action":"x402_refused","scheme":"exact","error":"exact payment invalid: preflight_nonce_mismatch"}

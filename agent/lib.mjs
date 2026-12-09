@@ -23,7 +23,8 @@ export function account(label) {
   const a = wallet().accounts?.[label];
   if (!a) throw new Error(`unknown account "${label}" in ${WALLET}`);
   const hd = ConcordiumHdWallet.fromHex(bip39.mnemonicToSeedSync(wallet().mnemonic).toString('hex'), 'Testnet');
-  return { label, address: AccountAddress.fromBase58(a.address), signer: buildAccountSigner(hd.getAccountSigningKey(0, 0, a.credNumber).toString('hex')) };
+  const key = hd.getAccountSigningKey(0, 0, a.credNumber).toString('hex');
+  return { label, address: AccountAddress.fromBase58(a.address), signer: buildAccountSigner(key), key };
 }
 
 export const deployment = () => JSON.parse(fs.readFileSync(DEPLOYMENT));
